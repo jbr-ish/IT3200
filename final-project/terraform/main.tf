@@ -137,7 +137,7 @@ resource "google_service_account_iam_member" "sa_self_user" {
 
 # Allow file-validator-sa to use the default Compute/Build service account during Cloud Build
 resource "google_service_account_iam_member" "build_sa_user" {
-  service_account_id = "projects/${var.project_id}/serviceAccounts/${data.google_project.project.number}-compute@https://gserviceaccount.com"
+  service_account_id = format("projects/%s/serviceAccounts/%s-compute@%s.%s", var.project_id, data.google_project.project.number, "developer", "gserviceaccount.com")
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${google_service_account.validator_sa.email}"
 }
