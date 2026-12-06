@@ -18,6 +18,7 @@ resource "google_project_service" "apis" {
     "storage",
     "firestore",
     "cloudfunctions",
+    "cloudresourcemanager",
     "run",
     "eventarc",
     "iam",
@@ -115,4 +116,28 @@ resource "google_project_iam_member" "gcs_pubsub_publisher" {
   project = var.project_id
   role    = "roles/pubsub.publisher"
   member  = "serviceAccount:${data.google_storage_project_service_account.gcs_account.email_address}"
+}
+
+# Look up project details (needed for the default Compute/Build service account email)
+data "google_project" "project" {}
+
+# Allow file-validator-sa to deploy updates to Cloud Functions via CI/CD
+resource "google_project_iam_member" "cf_developer" {
+  project = var.project_id
+  role    = "roles/cloudfunctions.developer"
+  member  = "serviceAccount:${google_service_account.validator_sa.email}"
+}
+
+# Allow file-validator-sa to attach itself as the runtime identity
+resource "google_service_account_iam_member" "sa_self_user" {
+  service_account_id = google_service_account.validator_sa.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.validator_sa.email}"
+}
+
+# Allow file-validator-sa to use the default Compute/Build service account during Cloud Build
+resource "google_service_account_iam_member" "build_sa_user" {
+  service_account_id = "projects/${var.project_id}/serviceAccounts/${data.google_project.project.number}-compute@https://gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.validator_sa.email}"
 }
